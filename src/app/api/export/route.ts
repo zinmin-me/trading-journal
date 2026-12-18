@@ -1,0 +1,2 @@
+import { cookies } from 'next/headers';
+export async function GET(){const token=(await cookies()).get('tj_access')?.value,response=await fetch(`${process.env.API_URL??'http://127.0.0.1:3001/api'}/imports/export`,{headers:token?{Authorization:`Bearer ${token}`}:{},cache:'no-store'});return new Response(response.body,{status:response.status,headers:{'Content-Type':response.headers.get('content-type')??'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="trading-journal-trades.csv"'}})}

@@ -1,0 +1,11 @@
+import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
+import { IsBoolean, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { Repository } from 'typeorm';
+import { CurrentUser, JwtAuthGuard, type AuthUser } from '../common/auth';
+import { Strategy } from '../database/entities';
+class StrategyDto { @IsString() @Length(1,100) name:string; @IsOptional() @IsString() @MaxLength(10000) description?:string|null; @IsOptional() @IsString() @MaxLength(10000) rules?:string|null; @IsBoolean() active:boolean; }
+@Injectable() export class StrategiesService { constructor(@InjectRepository(Strategy) private repo:Repository<Strategy>){} list(user_id:string){return this.repo.find({where:{user_id},order:{name:'ASC'}})} async get(user_id:string,id:string){const x=await this.repo.findOneBy({id,user_id});if(!x)throw new NotFoundException('Strategy not found');return x} create(user_id:string,dto:StrategyDto){return this.repo.save(this.repo.create({...dto,user_id}))} async update(user_id:string,id:string,dto:StrategyDto){await this.get(user_id,id);await this.repo.update({id,user_id},dto);return this.get(user_id,id)} async remove(user_id:string,id:string){const x=await this.get(user_id,id);await this.repo.remove(x);return{deleted:true}} }
+@ApiTags('Strategies') @ApiBearerAuth() @UseGuards(JwtAuthGuard) @Controller('strategies') export class StrategiesController {constructor(private s:StrategiesService){} @Get() list(@CurrentUser()u:AuthUser){return this.s.list(u.id)} @Get(':id') get(@CurrentUser()u:AuthUser,@Param('id')id:string){return this.s.get(u.id,id)} @Post() create(@CurrentUser()u:AuthUser,@Body()d:StrategyDto){return this.s.create(u.id,d)} @Put(':id') update(@CurrentUser()u:AuthUser,@Param('id')id:string,@Body()d:StrategyDto){return this.s.update(u.id,id,d)} @Delete(':id') remove(@CurrentUser()u:AuthUser,@Param('id')id:string){return this.s.remove(u.id,id)} }
+@Module({imports:[TypeOrmModule.forFeature([Strategy])],providers:[StrategiesService],controllers:[StrategiesController],exports:[StrategiesService]}) export class StrategiesModule{}
